@@ -1,0 +1,27 @@
+# Builder
+FROM node:20-alpine AS builder
+WORKDIR /src
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+# Runner
+FROM node:20-alpine
+WORKDIR /src
+
+COPY --from=builder /src/package.json ./
+COPY --from=builder /src/package-lock.json ./
+COPY --from=builder /src/.next ./.next
+COPY --from=builder /src/public ./public
+COPY --from=builder /src/node_modules ./node_modules
+COPY --from=builder /src/next.config.ts ./
+COPY --from=builder /src/tsconfig.json ./
+COPY --from=builder /src/postcss.config.cjs ./
+COPY --from=builder /src/tailwind.config.js ./   # adapte à .ts si besoin
+
+EXPOSE 3000
+
+CMD ["npm", "start"]

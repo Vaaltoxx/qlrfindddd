@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    working_dir: /server
+    command: ["node", "server.js"]
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./server/.env
+    depends_on:
+      - db
+    networks:
+      - appnet
+
+  bot:
+    build:
+      context: ./QLRFind
+      dockerfile: Dockerfile.bot
+    working_dir: /QLRFind
+    command: ["node", "src/index.js"]
+    env_file:
+      - ./QLRFind/src/.env
+    depends_on:
+      - db
+    networks:
+      - appnet
+
+  web:
+    build:
+      context: ./src
+      dockerfile: Dockerfile.web
+    working_dir: /src
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      - appnet
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: qlrfind
+      POSTGRES_USER: qlruser
+      POSTGRES_PASSWORD: QLR301712
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      - appnet
+
+  adminer:
+    image: adminer
+    ports:
+      - "8080:8080"
+    networks:
+      - appnet
+
+volumes:
+  dbdata:
+
+networks:
+  appnet:
